@@ -1,15 +1,13 @@
-import asyncio
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
 import pytest
 from fastapi import status
-from httpx_ws import aconnect_ws
+from fastapi.testclient import TestClient
 
 from chapter13.chapter13_api import app as chapter13_api_app
-from chapter13.websocket_object_detection.app import (
-    app as chapter13_websocket_object_detection_app,
-)
+from chapter13.websocket_object_detection.app import app, object_detection
 
 coffee_shop_image_file = Path(__file__).parent.parent / "assets" / "coffee-shop.jpg"
 detected_labels = {"person", "couch", "chair", "laptop", "dining table"}
@@ -37,28 +35,24 @@ class TestChapter13API:
             assert object["label"] in detected_labels
 
 
-@pytest.mark.fastapi(app=chapter13_websocket_object_detection_app)
-@pytest.mark.asyncio
 class TestChapter13WebSocketobjectDetection:
-    async def test_single_detection(self, client: httpx.AsyncClient):
-        async with aconnect_ws("/object-detection", client) as websocket:
-            with open(coffee_shop_image_file, "rb") as image:
-                await websocket.send_bytes(image.read())
-                result = await websocket.receive_json()
-                objects = result["objects"]
+    def test_single_detection(self):
+        with TestClient(app) as client:
+            with client.websocket_connect("/object-detection") as websocket:
+                websocket.send_bytes(coffee_shop_image_file.read_bytes())
+                objects = websocket.receive_json()["objects"]
                 assert len(objects) > 0
                 for object in objects:
                     assert "box" in object
                     assert object["label"] in detected_labels
 
-    async def test_backpressure(self, client: httpx.AsyncClient):
-        QUEUE_LIMIT = 10
-        async with aconnect_ws("/object-detection", client) as websocket:
-            with open(coffee_shop_image_file, "rb") as image:
-                bytes = image.read()
-                for _ in range(QUEUE_LIMIT + 1):
-                    await websocket.send_bytes(bytes)
-                result = await websocket.receive_json()
-                assert result is not None
-                with pytest.raises(asyncio.TimeoutError):
-                    await websocket.receive_json(timeout=0.1)
+    def test_backpressure(self):
+        image = coffee_shop_image_file.read_bytes()
+        with TestClient(app) as client, patch.object(
+            object_detection, "predict", wraps=object_detection.predict
+        ) as predict:
+            with client.websocket_connect("/object-detection") as websocket:
+                for _ in range(11):
+                    websocket.send_bytes(image)
+                assert websocket.receive_json() is not None
+            predict.assert_called_once()

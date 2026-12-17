@@ -84,7 +84,7 @@ def test_chapter04_fields_validation_02():
     assert o1.l2 == []
 
     assert o2.l == ["a", "b", "c"]
-    assert o1.l2 == []
+    assert o2.l2 == []
 
     assert o1.d < o2.d
 

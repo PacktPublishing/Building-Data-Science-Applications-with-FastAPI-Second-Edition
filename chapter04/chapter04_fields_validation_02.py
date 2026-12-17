@@ -1,3 +1,4 @@
+import time
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -20,8 +21,10 @@ print(o1.l2)  # []
 o1.l.append("d")
 print(o1.l)  # ["a", "b", "c", "d"]
 
+time.sleep(1)  # Give the system clock time to advance.
+
 o2 = Model()
 print(o2.l)  # ["a", "b", "c"]
-print(o1.l2)  # []
+print(o2.l2)  # []
 
 print(o1.d < o2.d)  # True
