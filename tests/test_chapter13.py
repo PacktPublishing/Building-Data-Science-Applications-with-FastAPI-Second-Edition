@@ -1,4 +1,3 @@
-import asyncio
 from pathlib import Path
 
 import httpx
@@ -41,10 +40,12 @@ class TestChapter13API:
 @pytest.mark.asyncio
 class TestChapter13WebSocketobjectDetection:
     async def test_single_detection(self, client: httpx.AsyncClient):
-        async with aconnect_ws("/object-detection", client) as websocket:
+        async with aconnect_ws(
+            "/object-detection", client, keepalive_ping_interval_seconds=None
+        ) as websocket:
             with open(coffee_shop_image_file, "rb") as image:
                 await websocket.send_bytes(image.read())
-                result = await websocket.receive_json()
+                result = await websocket.receive_json(timeout=60)
                 objects = result["objects"]
                 assert len(objects) > 0
                 for object in objects:
@@ -53,12 +54,14 @@ class TestChapter13WebSocketobjectDetection:
 
     async def test_backpressure(self, client: httpx.AsyncClient):
         QUEUE_LIMIT = 10
-        async with aconnect_ws("/object-detection", client) as websocket:
+        async with aconnect_ws(
+            "/object-detection", client, keepalive_ping_interval_seconds=None
+        ) as websocket:
             with open(coffee_shop_image_file, "rb") as image:
                 bytes = image.read()
                 for _ in range(QUEUE_LIMIT + 1):
                     await websocket.send_bytes(bytes)
-                result = await websocket.receive_json()
+                result = await websocket.receive_json(timeout=60)
                 assert result is not None
-                with pytest.raises(asyncio.TimeoutError):
+                with pytest.raises(TimeoutError):
                     await websocket.receive_json(timeout=0.1)
