@@ -5,6 +5,7 @@ diffusers==0.17.0
 dramatiq[redis]==1.14.2
 email-validator==2.0.0.post2
 fastapi==0.96.0
+huggingface-hub<0.26
 httpx==0.24.1
 loguru==0.7.0
 minio==7.1.15
@@ -15,6 +16,7 @@ passlib==1.7.4
 Pillow==9.5.0
 prometheus-fastapi-instrumentator==6.0.0
 pydantic==1.10.9
+pymongo<4.9
 python-multipart==0.0.6
 scikit-learn==1.2.2
 sqlalchemy[asyncio,mypy]==2.0.15
@@ -25,13 +27,13 @@ uvicorn[standard]
 
 aiosqlite
 asgi_lifespan
-black
+black==23.12.1
 httpx-ws
-mypy
+mypy==1.10.1
 pandas-stubs
-pytest
-pytest-asyncio
+pytest==8.4.2
+pytest-asyncio==0.21.2
 pytest-cov
-ruff
+ruff==0.0.292
 types-passlib
 types-Pillow
